@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🎃 Spooky Snap Contest</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <h1>👻 Spooky Snap Costume Contest 🎃</h1>
+
+  <form id="uploadForm">
+    <input type="text" id="name" name="name" placeholder="Your Name" required />
+    <input type="text" id="desc" name="desc" placeholder="Costume Inspiration" required />
+    <input type="file" id="photo" name="photo" accept="image/*" required />
+    <div id="preview-container">
+      <img id="preview" src="" alt="Preview" />
+    </div>
+    <button type="submit">Upload</button>
+  </form>
+
+  <h2>🕸️ Gallery of Ghouls 🕸️</h2>
+  <div id="gallery"></div>
+
+  <script>
+    const form = document.getElementById('uploadForm');
+    const gallery = document.getElementById('gallery');
+    const preview = document.getElementById('preview');
+    const photoInput = document.getElementById('photo');
+
+    // 🔮 Live preview of selected image
+    photoInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          preview.src = event.target.result;
+          preview.style.display = "block";
+        };
+        reader.readAsDataURL(file);
+      } else {
+        preview.style.display = "none";
+      }
+    });
+
+    // 🧟 Load all images from backend
+    async function loadImages() {
+      const res = await fetch('/images');
+      const data = await res.json();
+      gallery.innerHTML = data.map(img => `
+        <div class="card">
+          <img src="${img.image}" alt="${img.name}" />
+          <h3>${img.name}</h3>
+          <p>${img.desc}</p>
+          <button onclick="vote('${img.id}')">👍 ${img.votes}</button>
+        </div>
+      `).join('');
+    }
+
+    // 🎃 Upload new image
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const formData = new FormData(form);
+      await fetch('/upload', { method: 'POST', body: formData });
+      form.reset();
+      preview.style.display = "none";
+      loadImages();
+    });
+
+    // 🧛 Vote for an image
+    async function vote(id) {
+      await fetch(`/vote/${id}`, { method: 'POST' });
+      loadImages();
+    }
+
+    // 🕷️ Load images on page load
+    loadImages();
+  </script>
+</body>
+</html>
